@@ -1,0 +1,15 @@
+{
+  "name": "socket",
+  "scope": "rxlang",
+  "version": "0.1.0",
+  "entry": "src/main.x",
+  "export": "src/export.x",
+  "cxx": ["socket"],
+  "deps": {},
+  "description": "socket 网络原生库（纯 C++）：完整 TCP/UDP/socket/poll/epoll、TLS Stream、WebSocket（ws:// 与 wss://）、SSE、FTP/FTPS、HTTP/HTTPS 与网络接口/IP/DNS/公网定位",
+  "license": "MIT",
+  "repository": "https://github.com/rxlang/socket",
+  "tags": ["socket", "tcp", "udp", "tls", "websocket", "sse", "ftp", "ftps", "http"],
+  "categories": ["network"],
+  "publish": { "targets": ["github"] }
+}
