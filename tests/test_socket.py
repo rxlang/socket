@@ -830,13 +830,15 @@ print("SSE SRV OK")
     from pyftpdlib.authorizers import DummyAuthorizer
     from pyftpdlib.handlers import FTPHandler
     from pyftpdlib.servers import ThreadedFTPServer
+    from pyftpdlib.ioloop import IOLoop
 
     ftp_home = os.path.join(ROOT, "ftp_home")
     os.makedirs(ftp_home, exist_ok=True)
     authorizer = DummyAuthorizer()
     authorizer.add_user("user", "12345", ftp_home, perm="elradfmwMT")
     handler_cls = type("TestFTPHandler", (FTPHandler,), {"authorizer": authorizer})
-    ftp_server = ThreadedFTPServer(("127.0.0.1", 0), handler_cls)
+    # 每个 FTPServer 使用独立的 IOLoop（避免默认共享全局 IOLoop 单例，close_all() 关闭后波及后续服务器）
+    ftp_server = ThreadedFTPServer(("127.0.0.1", 0), handler_cls, ioloop=IOLoop())
     ftp_port = ftp_server.socket.getsockname()[1]
     tftp = threading.Thread(target=lambda: ftp_server.serve_forever(timeout=0.05), daemon=True)
     tftp.start()
@@ -898,6 +900,7 @@ print("FTP PLAIN OK")
     assert os.path.exists(os.path.join(ftp_home, "sub", "up1.bin"))
     assert not os.path.exists(os.path.join(ftp_home, "sub", "up2_ren.bin"))
     ftp_server.close_all()
+    tftp.join(timeout=3)
 
     # 7. 显式 FTPS（AUTH TLS + PBSZ 0 + PROT P，控制与数据均 TLS，证书与 CA 严格校验）
     from pyftpdlib.handlers.ftps.control import TLS_FTPHandler
@@ -910,7 +913,7 @@ print("FTP PLAIN OK")
         "authorizer": auth2, "certfile": cert_path, "keyfile": key_path,
         "tls_control_required": True, "tls_data_required": True,
     })
-    ftps_server = ThreadedFTPServer(("127.0.0.1", 0), tls_handler_cls)
+    ftps_server = ThreadedFTPServer(("127.0.0.1", 0), tls_handler_cls, ioloop=IOLoop())
     ftps_port = ftps_server.socket.getsockname()[1]
     tftp2 = threading.Thread(target=lambda: ftps_server.serve_forever(timeout=0.05), daemon=True)
     tftp2.start()
@@ -929,6 +932,7 @@ assert socket.ftp_quit(h)
 print("EXPLICIT FTPS OK")
 """, timeout=60)
     ftps_server.close_all()
+    tftp2.join(timeout=3)
     assert "EXPLICIT FTPS OK" in out
 
     # 8. 隐式 FTPS（990 风格：先 TLS 握手再读 220 横幅）——自写精简 Python 隐式 FTPS 服务验证登录时序
