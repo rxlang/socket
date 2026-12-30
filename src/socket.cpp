@@ -6,7 +6,7 @@
 
 namespace {
 
-struct Entry { const char* name; LaxNativeFn fn; };
+struct Entry { const char* name; XwNativeFn fn; };
 
 static const Entry kEntries[] = {
     {"get_const", sk::fn_get_const}, {"version", sk::fn_version},
@@ -79,10 +79,17 @@ static const Entry kEntries[] = {
 
 } // namespace
 
-extern "C" void lax_extension_register(LaxVM* vm) {
+// 导出原生函数表（供门面头文件调用）
+const std::vector<std::pair<const char*, XwNativeFn>>& socketNativeEntries() {
+    static const std::vector<std::pair<const char*, XwNativeFn>> v = [] {
+        std::vector<std::pair<const char*, XwNativeFn>> out;
+        for (const auto& e : kEntries) out.emplace_back(e.name, e.fn);
+        return out;
+    }();
+    return v;
+}
+
+void socketNativeInit() {
     signal(SIGPIPE, SIG_IGN);
     OPENSSL_init_ssl(0, nullptr);
-    for (const auto& e : kEntries) {
-        lax_register_function(vm, "socket", e.name, e.fn, nullptr);
-    }
 }
